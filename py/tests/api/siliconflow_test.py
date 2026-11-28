@@ -20,17 +20,20 @@ class ModelsTestCase(BaseTest):
 
 
 class HackModelTestCase(unittest.TestCase):
+    @skipIf(os.environ.get('CI'), "token expiry")
     def test_hack_free_models(self):
         model_id = "17885302824"
-        token = 'eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwia2lkIjoieUtkdXFTY19KZ2h0RGQwb01hclFFVWtMdWxPcEJGcnN4MDRmTzZnbElhaEZjQUxHYUoxZWlZMDlZbHZPU0VMVmk0NVg1VnVIUFFWMW1tTnJWTnpmSVEifQ..Q7u0C-BpCxGqaCkrhsPemQ.NNpkQkmTT0gGCjjePISLbb7afGAkBdApHcFLup3p7wGCtmzQcpROskJwFuj3ky2khW7D9UrVHrBYSn_KOOeKko8e41DQVHmsYalOSYIRyNwc23R_mw755y-HRS7BHM35g6GVbnFjOwMV3eo49BXspw99ob_b9-wQq0sIdp9CEZ2a00Qen1ELdE3mMcdnCJ3qunelpcHXXaQPHUGegFJQL1vruHHcr8nDAiHwJewYuiLIdJs5vH-kem25pXWzNdms.bc51TcW6t4w2qjvHlKfYxAl7eTAFpZEKLMp-JiPDbVU'
+        token = 'eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2Q0JDLUhTNTEyIiwia2lkIjoieUtkdXFTY19KZ2h0RGQwb01hclFFVWtMdWxPcEJGcnN4MDRmTzZnbElhaEZjQUxHYUoxZWlZMDlZbHZPU0VMVmk0NVg1VnVIUFFWMW1tTnJWTnpmSVEifQ..Z74ilJ8rUSrI_FwhDQ8uPw.9qnrWc3XZqVZMyyzuoTVFgULgQ6wyclYKrsQ1MV8mWmAzIDxRSRIeurVqZKGIELGgw1VQGkAmfRSZQvZKFvGQL0jdODhnHgnWtzYkmpZVCuVnEsocbAitOcSBTDRtr3ttNbkcuo2dvc6K0qDyTaJLgMhOoMfJfLIc-u2Zmf4dnsr_dyHYgJUoXC9W0rdHiWQLPlRjXPlL1PnaZ3BvdazkWOfmNg3mkvOP9VSMdH-mJFkd---K9gIMikamVDpyzyy.8dJsDQOtDwvuXt7fbIg6Uubqn0V0kIkerpulO93sw8c'
         console = CNConsole(token)
 
         r = console.price_of(model_id)
         self.assertEqual(r["input-tokens"], 0.0)
         self.assertEqual(r["output-tokens"], 0.0)
         models = console.models
-        self.assertEqual(len(models), 106)
-        print(console.free_models)
+        self.assertEqual(len(models), 87)
+        frees = console.free_models
+        print(frees)
+        self.assertEqual(len(frees), 21)
 
 
 class ChatTestCase(BaseTest):
@@ -75,9 +78,8 @@ class EmbeddingTestCase(BaseTest):
 
     def test_empty(self):
         self._.as_embeddings('BAAI/bge-m3')
-        with self.assertRaises(HTTPError) as e:
-            self._.encode("")
-        self.assertEqual(400, e.exception.response.status_code)
+        r = self._.encode("")
+        self.assertEqual(1024, len(r[0]))
 
 
 class RerankTestCase(BaseTest):

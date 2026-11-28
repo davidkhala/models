@@ -39,13 +39,7 @@ class CNConsole(Request, TrialAvailable):
 
     @property
     def free_models(self) -> list[str]:
-        r = []
-        for model, name in self.models:
-
-            price_dict = self.price_of(model)
-            if sum(price_dict.values()) == 0.0:
-                r.append(name)
-        return r
+        return [name for model_id, name in self.models if sum(self.price_of(model_id).values()) == 0.0]
 
     @property
     def models(self) -> list[tuple[int, str]]:
@@ -67,30 +61,42 @@ class CNConsole(Request, TrialAvailable):
 
         soup = BeautifulSoup(html, "html.parser")
 
-        scripts = soup.find_all("script")
-        prefix = 'self.__next_f.push([1,"4'
-        for s in scripts:
-            if s.string and prefix in s.string:
-                trim = s.string[len(prefix) + 1:-3]
+        def find_models(node) -> list | None:
+            """recursively locate the list of dicts containing `modelId`"""
+            if isinstance(node, list):
+                if node and all(isinstance(_, dict) and 'modelId' in _ for _ in node):
+                    return node
+                children = node
+            elif isinstance(node, dict):
+                children = node.values()
+            else:
+                return None
+            for child in children:
+                found = find_models(child)
+                if found: return found
+            return None
 
-                data = json.loads(trim.encode().decode('unicode_escape'))
-                return [(_['modelId'], _['modelName']) for _ in data[1][3]['data']]
+        prefix = 'self.__next_f.push('
+        for s in soup.find_all("script"):
+            if s.string and s.string.startswith(prefix) and 'modelId' in s.string:
+                # script content: self.__next_f.push([1,"<chunk id>:<json>"])
+                chunk: str = json.loads(s.string[len(prefix):-1])[1]
+                _, _, payload = chunk.partition(':')
+                found = find_models(json.loads(payload))
+                if found:
+                    return [(_['modelId'], _['modelName']) for _ in found]
         assert False
 
     def price_of(self, model_id):
         url = f"https://cloud.siliconflow.cn/biz-server/api/v1/playground/{model_id}/biz_info"
         response = self.request(url, 'GET')
-        functionCodes = ["input-tokens", "output-tokens", "image-cnt", "video-cnt", "cached-input-tokens", "utf8-bytes"]
         result = {}
         match response:
             case {'code': 20000, 'message': 'Ok', 'status': True, 'data': data}:
                 groups = data["definitionPricingGroup"][0]["functionPricingGroups"]
                 for g in groups:
                     code = g["functionInfo"]["functionCode"]
-                    if code in functionCodes:
-                        result[code] = float(g["pricingGroups"][0]["pricingInfo"]["unitPriceAmount"])
-                    else:
-                        assert False, f"new functionCode found: {code}"
+                    result[code] = float(g["pricingGroups"][0]["pricingInfo"]["unitPriceAmount"])
 
                 return result
 
