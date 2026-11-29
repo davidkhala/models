@@ -21,6 +21,7 @@ ibm = ["ibm-watsonx-ai"]
 ollama = ["ollama"]
 gemini = ["google-genai"]
 aws = ["boto3"]
+together = ["together"]
 [dependency-groups]
 dev = [
     "pytest"

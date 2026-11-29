@@ -1,9 +1,11 @@
 import os
 import unittest
+from unittest.case import skipIf
+
 from davidkhala.llm.ollama.cloud import Client as CLoudClient
 from davidkhala.llm.ollama import Client
 
-
+@skipIf(os.environ.get('CI'), "local ollama")
 class LocalTest(unittest.TestCase):
     def setUp(self):
         self._ = Client()
