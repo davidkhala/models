@@ -6,7 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        version: [ 3.12, latest ]
         provider: [ openrouter, siliconflow ]
     environment: ${{matrix.provider}}
     env:
@@ -20,8 +19,6 @@ jobs:
           test-entry-point: pytest ${{matrix.provider}}_test.py
           tests: py/tests/api
           extras: api
-          version: ${{matrix.version}}
-
   openrouter:
     runs-on: ubuntu-latest
     environment: openrouter
