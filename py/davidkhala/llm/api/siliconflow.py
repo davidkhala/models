@@ -1,12 +1,12 @@
 import json
+from functools import cached_property
 
 from davidkhala.utils.http_request import default_on_response, Request
 from requests import Response, HTTPError as RawHTTPError
 
-from davidkhala.llm.api import GardenAPI, ChatAPI, EmbeddingAPI
-from davidkhala.llm.model.chat import  ChoicesChat
-from davidkhala.llm.model.prompt.param import Image
+from davidkhala.llm.api import GardenAPI, ChoicesChatAPI, EmbeddingAPI
 from davidkhala.llm.model.garden import TrialAvailable
+from davidkhala.llm.model.prompt.param import Image
 from davidkhala.llm.model.rerank import Reranker
 
 Prompt = str | Image
@@ -37,11 +37,11 @@ class CNConsole(Request, TrialAvailable):
         self.open()
         self.session.cookies.set("__SF_auth.session-token", token)
 
-    @property
+    @cached_property
     def free_models(self) -> list[str]:
         return [name for model_id, name in self.models if sum(self.price_of(model_id).values()) == 0.0]
 
-    @property
+    @cached_property
     def models(self) -> list[tuple[int, str]]:
 
         url = "https://siliconflow.cn/models"
@@ -101,7 +101,7 @@ class CNConsole(Request, TrialAvailable):
                 return result
 
 
-class SiliconFlow(ChatAPI, ChoicesChat, Reranker, EmbeddingAPI, GardenAPI):
+class SiliconFlow(ChoicesChatAPI, Reranker, EmbeddingAPI, GardenAPI):
 
     def __init__(self, api_key: str, base_url: str):
         super().__init__(api_key, base_url)
@@ -114,16 +114,12 @@ class SiliconFlow(ChatAPI, ChoicesChat, Reranker, EmbeddingAPI, GardenAPI):
 
         self.on_response = on_response
 
-    def chat(self, *user_prompt: Prompt):
+    def chat(self, *user_prompt: Prompt, **kwargs):
         r = super().chat(*user_prompt, model=self.model, timeout=50, n=self.n)
-
-        data = r['data']
-        assert len(data) == self.n
         # siliconflow has no data structure in choices[0].message.annotations
         # See in https://docs.siliconflow.cn/cn/api-reference/chat-completions/chat-completions#response-choices-items-message
         assert len(r['annotations']) == 0
-        #
-        return data
+        return r
 
     def which(self, query: str, documents: list[str], **kwargs) -> tuple[str, int]:
         json = {

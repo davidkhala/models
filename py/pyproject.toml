@@ -22,6 +22,7 @@ ollama = ["ollama"]
 gemini = ["google-genai"]
 aws = ["boto3"]
 together = ["together"]
+cf = ["davidkhala.cf"]
 siliconflow = ["openai"]
 [dependency-groups]
 dev = [

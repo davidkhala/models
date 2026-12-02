@@ -1,3 +1,4 @@
+from functools import cached_property
 from typing import Literal
 
 from openrouter import OpenRouter
@@ -15,7 +16,7 @@ from davidkhala.llm.openrouter import yield_list
 
 
 class Client(OpenRouterModel, GardenAlike, DeterministicChat, EmbeddingAware, Connectable, TrialAvailable):
-    @property
+    @cached_property
     def free_models(self) -> list[str]:
         return ['openrouter/free', *(_.id for _ in self.list_models() if _.id.endswith(':free'))]
 

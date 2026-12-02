@@ -93,3 +93,16 @@ jobs:
           test-entry-point: pytest together_test.py
           tests: py/tests
           extras: together
+  cf:
+    runs-on: ubuntu-latest
+    environment: cf
+    env:
+      CLOUDFLARE_API_TOKEN: ${{secrets.CLOUDFLARE_API_TOKEN}}
+    steps:
+      - uses: actions/checkout@main
+      - uses: davidkhala/uv-buildpack@main
+        with:
+          working-directory: py
+          test-entry-point: pytest cf_test.py
+          tests: py/tests
+          extras: cf

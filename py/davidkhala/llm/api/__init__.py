@@ -3,7 +3,7 @@ from abc import ABC
 from davidkhala.utils.http_request import Request
 from davidkhala.utils.typed import IDDict
 
-from davidkhala.llm.model.chat import ChatAware, Prompt, ChoicesAware
+from davidkhala.llm.model.chat import ChatAware, Prompt, ChoicesAware, ChoicesChat
 from davidkhala.llm.model.embed import EmbeddingAware
 from davidkhala.llm.model.garden import GardenAlike
 
@@ -16,26 +16,25 @@ class API(Request):
         self.base_url = base_url + '/v1'
 
 
-class ChatAPI(API, ChatAware):
-
-    def chat(self, *user_prompt: Prompt, **kwargs):
-
+class ChatAPI(API, ChatAware, ABC):
+    def chat_create(self, *user_prompt, **kwargs) -> dict:
         json = {
             "messages": self.messages_from(*user_prompt),
             **kwargs,
         }
 
-        response = self.request(f"{self.base_url}/chat/completions", "POST", json=json)
+        return self.request(f"{self.base_url}/chat/completions", "POST", json=json)
 
-        data = []
-        file_annotations = []
-        for _ in ChoicesAware.model_validate(response).choices:
-            data.append(_.message.content)
-            if _.message.annotations: file_annotations.append(_.message.annotations)
+
+class ChoicesChatAPI(ChatAPI, ChoicesChat):
+
+    def chat(self, *user_prompt: Prompt, **kwargs):
+        response = self.chat_create(*user_prompt, **kwargs)
+        r_object = ChoicesAware.model_validate(response)
 
         return {
-            "data": data,
-            'annotations': file_annotations,
+            "data": self.on_response(r_object),
+            'annotations': [choice.message.annotations for choice in r_object.choices if choice.message.annotations],
         }
 
 

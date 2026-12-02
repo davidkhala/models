@@ -1,3 +1,4 @@
+from functools import cached_property
 from typing import Iterator
 
 from openrouter import OpenRouter
@@ -16,6 +17,6 @@ class Admin:
         page: ListResponse[ListData] | None = self.client.api_keys.list()
         return yield_list(page)
 
-    @property
+    @cached_property
     def keys(self):
         return [_.name for _ in self.list_keys()]
