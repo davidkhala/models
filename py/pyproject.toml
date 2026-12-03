@@ -23,6 +23,7 @@ gemini = ["google-genai"]
 aws = ["boto3"]
 together = ["together"]
 cf = ["davidkhala.cf"]
+vercel = ["ai"]
 siliconflow = ["openai"]
 [dependency-groups]
 dev = [
